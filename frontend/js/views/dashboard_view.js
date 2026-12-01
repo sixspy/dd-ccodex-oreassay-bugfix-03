@@ -27,6 +27,18 @@ window.OADashboard = {
           <div class="k">{{ k }}</div><div class="v">{{ v }}</div>
         </div>
       </div>
+      <h3>交割账实漂移（跳锁过账，禁齐套假绿）</h3>
+      <p class="foot" v-if="!(d.settle_drift && d.settle_drift.length)">无漂移：posted 交割吨均对应 locked 扣湿单。</p>
+      <div class="table-wrap" v-else>
+        <table class="data-table">
+          <thead><tr><th>settle_code</th><th>lot_code</th><th>moisture_status</th></tr></thead>
+          <tbody>
+            <tr v-for="row in d.settle_drift" :key="row.id" class="row-bad">
+              <td>{{ row.settle_code }}</td><td>{{ row.lot_code }}</td><td>{{ row.moisture_status }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>`,
   computed: {
@@ -40,7 +52,8 @@ window.OADashboard = {
         "待封样": d.samples_draft,
         "正式证": d.official_grade_certs,
         "扣湿锁定": d.moisture_locked,
-        "交割回写": d.settle_posted,
+        "交割回写齐套": d.settle_posted_sound,
+        "交割账实漂移": (d.settle_drift || []).length,
         "发运放行": d.ship_released,
         "在检批次": d.assay_running,
         "开放退样": d.open_rejects,

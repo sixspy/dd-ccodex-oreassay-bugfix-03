@@ -48,6 +48,7 @@ window.OALots = {
     <section class="panel help">
       <h3>业务提示</h3>
       <p>矿批取样后须先封样冻结，才能出具正式品位证并回写交割吨位。</p>
+      <p>交割班跨表对账：吨册 posted 行须联查扣湿 locked，账实漂移单列，禁未锁吨账。</p>
       <p>扣湿锁定后方可交割；交割回写后方可发运放行。</p>
     </section>
   </div>`

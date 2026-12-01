@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from auth import current_user, require_roles
 from db import audit, connect, row_to_dict, rows_to_list, record_change
+from policies import reconcile_settle_lock
 
 router = APIRouter(prefix="/api/lots", tags=["lots"])
 
@@ -70,6 +71,13 @@ def create_lot(body: LotBody, user=Depends(require_roles("assayer", "admin"))):
         record_change(conn, "ore_lots", lid, "status", "", "open", user["username"])
         conn.commit()
         return get_lot(lid, user)
+
+
+@router.get("/reconcile/settle-lock")
+def reconcile_settle_lock_view(user=Depends(current_user)):
+    """交割班修链：联查扣湿与吨册跨表账实，输出齐套数与漂移明细。"""
+    with connect() as conn:
+        return reconcile_settle_lock(conn)
 
 
 @router.post("/{lot_id}/mark-assaying")

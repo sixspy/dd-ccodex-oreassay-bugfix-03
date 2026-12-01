@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends
 from auth import current_user
 from db import PRODUCT_META, connect
 from models import H3_CANDIDATES, SKELETON
+from policies import reconcile_settle_lock
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
@@ -27,6 +28,10 @@ def dashboard(user=Depends(current_user)):
         )
         moisture_locked = c("SELECT COUNT(*) FROM moisture_cuts WHERE status='locked'")
         settle_posted = c("SELECT COUNT(*) FROM settle_tonnes WHERE status='posted'")
+        # 跨表账实：齐套 posted 须对应 locked 扣湿单，漂移行单列不得假绿
+        reconcile = reconcile_settle_lock(conn)
+        settle_posted_sound = reconcile["sound"]
+        settle_drift = reconcile["drift"]
         ship_released = c("SELECT COUNT(*) FROM ship_releases WHERE status='released'")
         pending_assay = c("SELECT COUNT(*) FROM assay_runs WHERE status='running'")
         return {
@@ -43,6 +48,8 @@ def dashboard(user=Depends(current_user)):
             "official_grade_certs": official_certs,
             "moisture_locked": moisture_locked,
             "settle_posted": settle_posted,
+            "settle_posted_sound": settle_posted_sound,
+            "settle_drift": settle_drift,
             "ship_released": ship_released,
             "assay_running": pending_assay,
             "open_rejects": c("SELECT COUNT(*) FROM reject_reasays WHERE status='open'"),

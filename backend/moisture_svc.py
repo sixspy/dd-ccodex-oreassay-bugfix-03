@@ -54,7 +54,7 @@ def create_moisture_draft(body: MoistureBody, user=Depends(require_roles("assaye
 
 @router.post("/{cut_id}/lock")
 def lock_moisture(cut_id: int, user=Depends(require_roles("assayer", "admin"))):
-    """draft→locked。"""
+    """draft→locked；locked_by 与锁定状态须同窗写入，禁半窗留痕。"""
     with connect() as conn:
         row = conn.execute("SELECT * FROM moisture_cuts WHERE id=?", (cut_id,)).fetchone()
         if not row:
@@ -62,6 +62,7 @@ def lock_moisture(cut_id: int, user=Depends(require_roles("assayer", "admin"))):
         if row["status"] != "draft":
             raise HTTPException(409, "仅草稿可锁定")
         now = time.time()
+        # 同窗：status/locked_at/locked_by 同一事务落库，缺一即整体回滚
         conn.execute(
             "UPDATE moisture_cuts SET status='locked', locked_at=?, locked_by=? WHERE id=?",
             (now, user["username"], cut_id),

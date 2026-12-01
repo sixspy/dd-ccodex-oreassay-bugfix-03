@@ -35,10 +35,10 @@ window.OAMoisture = {
     <p class="hint" v-if="loading">加载中…</p>
     <div class="table-wrap" v-else>
       <table class="data-table">
-        <thead><tr><th>code</th><th>lot_code</th><th>cut_pct</th><th>status</th><th>locked_at</th></tr></thead>
+        <thead><tr><th>code</th><th>lot_code</th><th>cut_pct</th><th>status</th><th>locked_at</th><th>locked_by</th></tr></thead>
         <tbody>
           <tr v-for="row in filtered" :key="row.id" :class="rowClass(row)">
-            <td>{{ row.code }}</td><td>{{ row.lot_code }}</td><td>{{ row.cut_pct }}</td><td>{{ row.status }}</td><td>{{ row.locked_at }}</td>
+            <td>{{ row.code }}</td><td>{{ row.lot_code }}</td><td>{{ row.cut_pct }}</td><td>{{ row.status }}</td><td>{{ row.locked_at }}</td><td>{{ row.locked_by }}</td>
           </tr>
         </tbody>
       </table>
@@ -48,6 +48,7 @@ window.OAMoisture = {
     <section class="panel help">
       <h3>业务提示</h3>
       <p>矿批取样后须先封样冻结，才能出具正式品位证并回写交割吨位。</p>
+      <p>扣湿锁定须同窗写齐 status/locked_at/locked_by；未锁定不得过账交割。</p>
       <p>扣湿锁定后方可交割；交割回写后方可发运放行。</p>
     </section>
   </div>`

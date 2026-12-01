@@ -1,7 +1,9 @@
 """化验台资源争用锁 — lock_events 表。"""
 from __future__ import annotations
 
+import contextlib
 import os
+import threading
 import time
 from typing import Annotated
 
@@ -12,6 +14,46 @@ from auth import current_user, require_roles
 from db import audit, connect, row_to_dict, rows_to_list
 
 router = APIRouter(prefix="/api/locks", tags=["locks"])
+
+# 过账锁检修锁：同矿批交割过账写路径的争用键（BUGFIX-03 过账跳扣湿锁埋雷）。
+# 争用落败方零正式改，只挂该键留痕，不产生吨位账。
+SETTLE_LOCK_PREFIX = "过账锁检修锁"
+
+
+def settle_lock_key(lot_id: int) -> str:
+    return f"{SETTLE_LOCK_PREFIX}:lot:{lot_id}"
+
+
+# 进程内互斥注册：SQLite 未提交行对其它连接不可见，单靠表查会在并发窗口双胜；
+# 故争用键的关键写路径以 threading.Lock 做确定性门卫，lock_events 仍持久留痕。
+_KEY_GUARDS: dict[str, threading.Lock] = {}
+_GUARDS_GUARD = threading.Lock()
+
+
+def _key_guard(resource_key: str) -> threading.Lock:
+    with _GUARDS_GUARD:
+        guard = _KEY_GUARDS.get(resource_key)
+        if guard is None:
+            guard = threading.Lock()
+            _KEY_GUARDS[resource_key] = guard
+        return guard
+
+
+@contextlib.contextmanager
+def settle_post_section(lot_id: int):
+    """过账锁检修锁临界区：非阻塞互斥，请求结束即释放。
+
+    进程内门卫负责消除 SQLite 未提交窗口的并发双胜；争用事实由调用方
+    写 lock_events / 审计持久留痕，落败方在进入临界区前即被挡下、零正式改。
+    """
+    guard = _key_guard(settle_lock_key(lot_id))
+    if not guard.acquire(blocking=False):
+        yield False
+        return
+    try:
+        yield True
+    finally:
+        guard.release()
 
 
 class LockBody(BaseModel):

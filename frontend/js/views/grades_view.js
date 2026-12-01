@@ -48,6 +48,7 @@ window.OAGrades = {
     <section class="panel help">
       <h3>业务提示</h3>
       <p>矿批取样后须先封样冻结，才能出具正式品位证并回写交割吨位。</p>
+      <p>仅正式品位证可入交割口径；过账另须扣湿单 locked，未锁整笔拒写。</p>
       <p>扣湿锁定后方可交割；交割回写后方可发运放行。</p>
     </section>
   </div>`
