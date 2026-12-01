@@ -5,3 +5,4 @@ data/*.db
 .venv/
 venv/
 data/test_*.db
+**/__pycache__/
